@@ -104,12 +104,19 @@
     } catch{message("当前浏览器无法播放环境音。");}finally{btn.disabled=false;}
   };
   let tracker=null,trackerModule=null,lastGesture="",lastPalm=null,camSession=0;
+  const preview=$("hand-preview"),video=$("camera-feed"),joints=$("hand-joints");
+  const readout=$("status").parentElement,footer=readout.parentElement;
+  function fitPreview(){
+    if(!video.videoWidth || !video.videoHeight)return;
+    preview.style.setProperty("--feed-aspect",video.videoWidth/video.videoHeight);
+    joints.height=Math.round(joints.width*video.videoHeight/video.videoWidth);
+  }
+  video.addEventListener("resize",fitPreview);
   let pointingSince=null,pointingFrame=null;
   // Compare fingertip reach with its knuckle, independent of hand size and screen orientation.
   function singleFinger(hand){
     const joints=hand.landmarks;
     if(!joints || joints.length<21 || hand.gesture==="pinch")return false;
-    const video=$("camera-feed");
     const aspect=video.videoWidth/video.videoHeight || 4/3;
     function distance(i,j){
       const a=joints[i],b=joints[j];
@@ -148,6 +155,9 @@
   function cameraLabel(text,on){$("camera").lastElementChild.textContent=text;$("camera").setAttribute("aria-pressed",String(on));}
   function stopCamera(){
     camSession++;tracker?.stop();tracker=null;lastGesture="";lastPalm=null;scene.spread=0;
+    preview.hidden=true;
+    footer.prepend(readout);
+    joints.getContext("2d").clearRect(0,0,joints.width,joints.height);
     pointingSince=null;pointingFrame=null;
     $("camera").disabled=false;cameraLabel("开启手势",false);label("粒子共振中");
   }
@@ -159,8 +169,14 @@
       if(!navigator.mediaDevices?.getUserMedia)throw {reason:"insecure"};
       const {HandTracker}=await handModule();
       if(session!==camSession)return;
-      const active=await HandTracker.start($("camera-feed"));
+      const active=await HandTracker.start(video);
       if(session!==camSession){active.stop();return;}
+      fitPreview();
+      preview.append(readout);
+      preview.hidden=false;
+      video.srcObject.getVideoTracks()[0]?.addEventListener("ended",()=>{
+        if(session===camSession)stopCamera();
+      },{once:true});
       tracker=active;cameraLabel("关闭手势",true);label("等待手掌");
       message("张掌散开，伸出食指起飞，握拳召回并聚合。",5000);
     }catch(e){
@@ -173,6 +189,7 @@
   scene.onFrame=now=>{
     if(!tracker)return;
     const hand=tracker.update(now);
+    tracker.paint(joints);
     if(!hand){
       lastPalm=null;lastGesture="";pointingSince=null;pointingFrame=null;
       label("等待手掌");return;

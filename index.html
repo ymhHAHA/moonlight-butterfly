@@ -36,7 +36,12 @@
       <button id="reset" title="复位视角 (R)"><i data-icon="reset"></i>复位视角</button>
     </div>
     <div id="message" role="status" hidden></div>
-    <video id="camera-feed" muted playsinline hidden></video>
+    <section id="hand-preview" aria-label="手势识别预览" hidden>
+      <div class="mirror">
+        <video id="camera-feed" muted playsinline disablepictureinpicture></video>
+        <canvas id="hand-joints" width="320" height="240" aria-hidden="true"></canvas>
+      </div>
+    </section>
   </main>
 </body>
 </html>
