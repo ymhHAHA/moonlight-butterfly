@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#040d18">
+  <title>月光蝶 · Pelagia</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="species.js"></script>
+  <script defer src="night.js"></script>
+  <script defer src="starlight.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="observatory" class="butterfly">
+    <canvas id="ocean" aria-hidden="true"></canvas>
+    <canvas id="specimen" aria-label="三维粒子月光蝶，按方向键旋转，F 键起飞或召回" tabindex="0"></canvas>
+    <header>
+      <div class="brand"><canvas class="brandmark" width="90" height="90" aria-hidden="true"></canvas><div><b>PELAGIA</b><span>月 光 蝶</span></div></div>
+      <div class="utilities">
+        <button id="sound" class="icon-button" title="开启环境音" aria-label="开启环境音" aria-pressed="false"><i data-icon="sound"></i></button>
+        <button id="help" class="icon-button" title="交互指南" aria-label="交互指南" aria-expanded="false" aria-controls="guide"><i data-icon="help"></i></button>
+        <span class="divider"></span>
+        <button id="camera" aria-pressed="false"><i data-icon="hand"></i><span>开启手势</span></button>
+      </div>
+    </header>
+    <aside id="guide" hidden><div class="guide-title">交互指南<button id="close-help" aria-label="关闭指南">×</button></div>
+      <dl><dt>拖动 / 方向键</dt><dd>旋转观察</dd><dt>滚轮 / 双指</dt><dd>拉近与拉远</dd><dt>轻点画面</dt><dd>释放光波</dd><dt>R</dt><dd>复位视角</dd></dl>
+      <h3>摄像头手势</h3><dl><dt>张开手掌</dt><dd>全体化作星尘</dd><dt>握拳</dt><dd>回到中央聚合</dd><dt>移动手掌</dt><dd>调整视角</dd></dl>
+      <h3>月光蝶</h3>
+      <dl><dt>单独伸出食指</dt><dd>蝶群向右上方飞远</dd><dt>握拳</dt><dd>从远处飞回中央</dd><dt>F 键</dt><dd>起飞 / 召回</dd></dl>
+      <p>摄像头画面仅在本机处理。</p>
+    </aside>
+    <div class="bottom"><div class="readout"><span class="live"></span><span id="status">粒子共振中</span></div>
+      <button id="reset" title="复位视角 (R)"><i data-icon="reset"></i>复位视角</button>
+    </div>
+    <div id="message" role="status" hidden></div>
+    <video id="camera-feed" muted playsinline hidden></video>
+  </main>
+</body>
+</html>
