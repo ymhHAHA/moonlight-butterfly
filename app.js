@@ -161,20 +161,17 @@
       const a=joints[i],b=joints[j];
       return Math.hypot((a.x-b.x)*aspect,a.y-b.y,(a.z-b.z)*aspect);
     }
-    let extended=null;
+    let extended=0;
     for(const tip of [8,12,16,20]){
       const reach=distance(tip,0)/Math.max(.001,distance(tip-2,0));
       const length=distance(tip,tip-3);
       const straight=length>.84*(distance(tip,tip-2)+distance(tip-2,tip-3));
-      if(straight && reach>1.13){
-        if(extended)return null;
-        extended=joints[tip];
-      }
+      if(straight && reach>1.13)extended++;
     }
-    return extended;
+    return extended===1;
   }
-  function gestureFor(hand,tip,now){
-    if(!tip){
+  function gestureFor(hand,now){
+    if(!singleFinger(hand)){
       pointingSince=null;
       pointingFrame=null;
       return hand.gesture;
@@ -220,7 +217,7 @@
         if(session===camSession)stopCamera();
       },{once:true});
       tracker=active;cameraLabel("关闭手势",true);label("等待手掌");
-      message("张掌散开，伸出食指起飞，移动指尖转向，握拳召回。",5000);
+      message("张掌散开，伸出食指起飞，握拳召回并聚合。",5000);
     }catch(e){
       if(session!==camSession)return;
       stopCamera();
@@ -236,8 +233,7 @@
       lastPalm=null;lastGesture="";pointingSince=null;pointingFrame=null;
       label("等待手掌");return;
     }
-    const tip=singleFinger(hand);
-    const gesture=gestureFor(hand,tip,now);
+    const gesture=gestureFor(hand,now);
     if(lastPalm && !scene.flying && pointingSince===null){
       scene.yaw+=(hand.palm[0]-lastPalm[0])*3.6;
       scene.pitch=clamp(scene.pitch+(hand.palm[1]-lastPalm[1])*2,-1.35,1.35);
@@ -249,8 +245,7 @@
       if(gesture==="open")scene.spread=1;
       lastGesture=gesture;
     }
-    if(gesture==="point")scene.steer(1-tip.x,tip.y);
-    label(({open:"张掌 · 扩散",fist:"握拳 · 聚合",point:"指尖 · 引导"})[gesture]||"手掌已识别");
+    label(({open:"张掌 · 扩散",fist:"握拳 · 聚合",point:"单指 · 起飞"})[gesture]||"手掌已识别");
   };
   window.addEventListener("pagehide",stopCamera);
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(tracker||$("camera").disabled))stopCamera();});

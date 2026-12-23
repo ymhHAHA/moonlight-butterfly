@@ -23,26 +23,12 @@ window.createHabitat = function (canvas, backdrop) {
   }));
   const routeEnd=launchTurn+routeDuration+.32*seaFlock[seaFlock.length-1].delay;
   let flightTime=0,extraBeat=0,returnTurn=0;
-  const defaultCourse=Math.PI/4;
-  let course=defaultCourse,targetCourse=defaultCourse,firstTip=null;
-  const flockCourses=new Float32Array(9).fill(defaultCourse);
-  state.steer=(x,y)=>{
-    if(!state.flying || state.spread || flightTime>=routeEnd)return;
-    if(!firstTip)firstTip={x,y};
-    if(!firstTip.moved && Math.hypot(x-firstTip.x,y-firstTip.y)<.035)return;
-    firstTip.moved=true;
-    if(Math.hypot(x-.5,y-.5)<.065)return;
-    const angle=Math.atan2(x-.5,.5-y);
-    // Unwrap the heading so crossing the bottom edge takes the shorter turn.
-    const delta=angle-course;
-    targetCourse=course+Math.atan2(Math.sin(delta),Math.cos(delta));
-  };
   function easeInOut(value){
     const t=clamp(value,0,1);
     return t*t*(3-2*t);
   }
-  // Project the course past the viewport edge on both portrait and landscape screens.
-  function flyAlongCourse(actor,index,delay=0,duration=routeDuration){
+  // Project a curved route in screen space so the flock reaches the same corner on phones.
+  function flyToCorner(actor,index,delay=0,duration=routeDuration){
     const age=flightTime-delay;
     const lift=easeInOut(age/launchTurn);
     const travel=easeInOut((age-launchTurn*.5)/duration);
@@ -52,18 +38,13 @@ window.createHabitat = function (canvas, backdrop) {
     if(lift===0)return;
     const arc=Math.sin(travel*Math.PI);
     const row=Math.ceil(index/2),side=index===0 ? 0 : index%2 ? -1 : 1;
-    const direction=flockCourses[index];
-    const horizontal=Math.sin(direction),vertical=Math.cos(direction);
-    const edge=Math.max(Math.abs(horizontal),Math.abs(vertical));
-    const dx=width*(.64-row*.013+side*.006)*horizontal/edge;
-    const dy=height*(.58-row*.010-side*.008)*vertical/edge;
+    const dx=width*(.64-row*.013+side*.006),dy=height*(.58-row*.010-side*.008);
     actor.z-=travel*(11.5+row*.18);
     const scale=unit*zoom*8/(8-actor.z);
     const rise=arc*height*.041+height*.006*lift*(1-travel)*Math.sin(beat-.45);
     actor.x+=(dx/scale-actor.x)*travel;
     actor.y+=(dy/scale-actor.y)*travel+rise/scale;
-    const adjustment=Math.atan2(dx*vertical-dy*horizontal,dx*horizontal+dy*vertical);
-    const heading=-direction-adjustment+Math.PI*returnTurn;
+    const heading=-Math.atan2(dx,dy)+Math.PI*returnTurn;
     actor.turn+=(-1.06+.12*Math.sin(beat*.24)-actor.turn)*lift;
     actor.bank+=(heading+.17*arc+.07*Math.sin(beat*.5)-actor.bank)*lift;
     actor.size*=Math.exp(-travel*(index===0 ? 1.5 : .96));
@@ -104,7 +85,7 @@ window.createHabitat = function (canvas, backdrop) {
         phase:time*2.25+phase,glow:1.1*opacity,
         detail:Math.round(detail*(1+2*easeInOut(spread))),scatter:spread
       };
-      flyAlongCourse(actor,butterfly.slot,butterfly.delay,routeDuration-.68*butterfly.delay);
+      flyToCorner(actor,butterfly.slot,butterfly.delay,routeDuration-.68*butterfly.delay);
       bodies.push(actor);
     }
   }
@@ -112,7 +93,7 @@ window.createHabitat = function (canvas, backdrop) {
     const t=time;
     const detail=Math.round(count+(scatterCount-count)*easeInOut(spread));
     const host={x:0,y:0,z:-.9,turn:yaw,bank:0,size:1.19,leader:true,phase:t,glow:.96,detail,scatter:spread};
-    flyAlongCourse(host,0);
+    flyToCorner(host,0);
     bodies.length=0;
     bodies.push(host);
     riseFromSea(dt);
@@ -284,18 +265,9 @@ window.createHabitat = function (canvas, backdrop) {
     const ease=1-Math.exp(-dt*5);
     if(state.flying && !state.spread){
       flightTime=Math.min(routeEnd,flightTime+dt);
-      course+=(targetCourse-course)*(1-Math.exp(-dt*5));
-      flockCourses[0]=course;
-      for(let i=1;i<flockCourses.length;i++){
-        flockCourses[i]+=(course-flockCourses[i])*(1-Math.exp(-dt*(5.6-i*.35)));
-      }
     }else if(!state.flying){
       // Finish the return under the star cloud, before the wings become visible.
       flightTime=Math.max(0,flightTime-dt*(1.36+spread*9.6));
-      if(flightTime===0){
-        course=targetCourse=defaultCourse;
-        flockCourses.fill(defaultCourse);
-      }
     }
     returnTurn+=((!state.flying && flightTime>0 ? 1 : 0)-returnTurn)*(1-Math.exp(-dt*2.2));
     extraBeat+=dt*state.motion*2.15*easeInOut(flightTime/launchTurn);
@@ -309,7 +281,6 @@ window.createHabitat = function (canvas, backdrop) {
   }
   state.pulse=(x=centerX,y=centerY)=>{origin=[x,y];birth=performance.now()/1000;};
   state.fly=()=>{
-    firstTip=null;
     state.flying=true;
     state.spread=0;
     state.zoom=1;
