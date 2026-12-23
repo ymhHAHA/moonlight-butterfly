@@ -112,6 +112,45 @@
     joints.height=Math.round(joints.width*video.videoHeight/video.videoWidth);
   }
   video.addEventListener("resize",fitPreview);
+  const skeleton=joints.getContext("2d");
+  const bones=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]];
+  function drawHand(points,now){
+    const {width,height}=joints;
+    skeleton.clearRect(0,0,width,height);
+    if(!points || points.length<21)return;
+    const glow=skeleton.createLinearGradient(0,height,0,0);
+    const crest=.5+.38*Math.sin(now*.0024);
+    glow.addColorStop(0,"#9963ed");
+    glow.addColorStop(crest-.1,"#c08aff");
+    glow.addColorStop(crest,"#fff1ff");
+    glow.addColorStop(crest+.1,"#ba89ff");
+    glow.addColorStop(1,"#e4cfff");
+    skeleton.save();
+    skeleton.lineCap="round";
+    skeleton.lineJoin="round";
+    skeleton.strokeStyle=glow;
+    skeleton.shadowColor="#ad53ff";
+    skeleton.shadowBlur=9;
+    skeleton.lineWidth=2.8;
+    skeleton.beginPath();
+    for(const chain of bones){
+      for(const [i,index] of chain.entries()){
+        const {x,y}=points[index];
+        if(i===0)skeleton.moveTo(x*width,y*height);
+        else skeleton.lineTo(x*width,y*height);
+      }
+    }
+    skeleton.stroke();
+    skeleton.fillStyle="#fff6ff";
+    skeleton.beginPath();
+    points.forEach(({x,y},i)=>{
+      const radius=i>0 && i%4===0 ? 4.8 : 3.3;
+      skeleton.moveTo(x*width+radius,y*height);
+      skeleton.arc(x*width,y*height,radius,0,Math.PI*2);
+    });
+    skeleton.fill();
+    skeleton.restore();
+  }
   let pointingSince=null,pointingFrame=null;
   // Compare fingertip reach with its knuckle, independent of hand size and screen orientation.
   function singleFinger(hand){
@@ -122,17 +161,20 @@
       const a=joints[i],b=joints[j];
       return Math.hypot((a.x-b.x)*aspect,a.y-b.y,(a.z-b.z)*aspect);
     }
-    let extended=0;
+    let extended=null;
     for(const tip of [8,12,16,20]){
       const reach=distance(tip,0)/Math.max(.001,distance(tip-2,0));
       const length=distance(tip,tip-3);
       const straight=length>.84*(distance(tip,tip-2)+distance(tip-2,tip-3));
-      if(straight && reach>1.13)extended++;
+      if(straight && reach>1.13){
+        if(extended)return null;
+        extended=joints[tip];
+      }
     }
-    return extended===1;
+    return extended;
   }
-  function gestureFor(hand,now){
-    if(!singleFinger(hand)){
+  function gestureFor(hand,tip,now){
+    if(!tip){
       pointingSince=null;
       pointingFrame=null;
       return hand.gesture;
@@ -157,7 +199,7 @@
     camSession++;tracker?.stop();tracker=null;lastGesture="";lastPalm=null;scene.spread=0;
     preview.hidden=true;
     footer.prepend(readout);
-    joints.getContext("2d").clearRect(0,0,joints.width,joints.height);
+    drawHand(null);
     pointingSince=null;pointingFrame=null;
     $("camera").disabled=false;cameraLabel("开启手势",false);label("粒子共振中");
   }
@@ -178,7 +220,7 @@
         if(session===camSession)stopCamera();
       },{once:true});
       tracker=active;cameraLabel("关闭手势",true);label("等待手掌");
-      message("张掌散开，伸出食指起飞，握拳召回并聚合。",5000);
+      message("张掌散开，伸出食指起飞，移动指尖转向，握拳召回。",5000);
     }catch(e){
       if(session!==camSession)return;
       stopCamera();
@@ -189,12 +231,13 @@
   scene.onFrame=now=>{
     if(!tracker)return;
     const hand=tracker.update(now);
-    tracker.paint(joints);
+    drawHand(hand?.landmarks,now);
     if(!hand){
       lastPalm=null;lastGesture="";pointingSince=null;pointingFrame=null;
       label("等待手掌");return;
     }
-    const gesture=gestureFor(hand,now);
+    const tip=singleFinger(hand);
+    const gesture=gestureFor(hand,tip,now);
     if(lastPalm && !scene.flying && pointingSince===null){
       scene.yaw+=(hand.palm[0]-lastPalm[0])*3.6;
       scene.pitch=clamp(scene.pitch+(hand.palm[1]-lastPalm[1])*2,-1.35,1.35);
@@ -206,7 +249,8 @@
       if(gesture==="open")scene.spread=1;
       lastGesture=gesture;
     }
-    label(({open:"张掌 · 扩散",fist:"握拳 · 聚合",point:"单指 · 起飞"})[gesture]||"手掌已识别");
+    if(gesture==="point")scene.steer(1-tip.x,tip.y);
+    label(({open:"张掌 · 扩散",fist:"握拳 · 聚合",point:"指尖 · 引导"})[gesture]||"手掌已识别");
   };
   window.addEventListener("pagehide",stopCamera);
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&(tracker||$("camera").disabled))stopCamera();});

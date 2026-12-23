@@ -29,16 +29,16 @@
       <dl><dt>拖动 / 方向键</dt><dd>旋转观察</dd><dt>滚轮 / 双指</dt><dd>拉近与拉远</dd><dt>轻点画面</dt><dd>释放光波</dd><dt>R</dt><dd>复位视角</dd></dl>
       <h3>摄像头手势</h3><dl><dt>张开手掌</dt><dd>全体化作星尘</dd><dt>握拳</dt><dd>回到中央聚合</dd><dt>移动手掌</dt><dd>调整视角</dd></dl>
       <h3>月光蝶</h3>
-      <dl><dt>单独伸出食指</dt><dd>蝶群向右上方飞远</dd><dt>握拳</dt><dd>从远处飞回中央</dd><dt>F 键</dt><dd>起飞 / 召回</dd></dl>
+      <dl><dt>单独伸出食指</dt><dd>蝶群起飞</dd><dt>移动指尖</dt><dd>引导蝶群转向</dd><dt>握拳</dt><dd>从远处飞回中央</dd><dt>F 键</dt><dd>起飞 / 召回</dd></dl>
       <p>摄像头画面仅在本机处理。</p>
     </aside>
     <div class="bottom"><div class="readout"><span class="live"></span><span id="status">粒子共振中</span></div>
       <button id="reset" title="复位视角 (R)"><i data-icon="reset"></i>复位视角</button>
     </div>
     <div id="message" role="status" hidden></div>
+    <video id="camera-feed" hidden muted playsinline disablepictureinpicture></video>
     <section id="hand-preview" aria-label="手势识别预览" hidden>
       <div class="mirror">
-        <video id="camera-feed" muted playsinline disablepictureinpicture></video>
         <canvas id="hand-joints" width="320" height="240" aria-hidden="true"></canvas>
       </div>
     </section>
